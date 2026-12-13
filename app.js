@@ -65,11 +65,11 @@ const TREES = (() => {
   }
   return h;
 })();
-const treeAt = az => TREES[Math.floor(wrap(az) * 2) % 720];
+const treeAt = az => TREES[Math.round(wrap(az) * 2) % 720];
 
 // ---------------------------------------------------------------- state
 const S = {
-  ch: null, date: null, view: { az: 180, alt: 30, fov: 80 }, vel: { az: 0, alt: 0 }, slew: null,
+  ch: null, date: null, view: { az: 180, alt: 30, fov: 80 }, tv: { az: 180, alt: 30 }, fovT: 80, vel: { az: 0, alt: 0 }, slew: null,
   stars: [], figs: [], cons: {}, bodies: {}, mw: [], clouds: [],
   day: 0, dayT: 0, cloud: 0, cloudT: 0, sel: null, items: [], idx: 0,
   gyro: false, gyroTarget: null, compassOffset: null, live: false, lastLive: 0
@@ -169,7 +169,7 @@ function draw(t) {
     for (const s of S.stars) {
       const p = proj(s.v); if (!onScreen(p, 6)) continue;
       const m = s.mag, r = Math.max(.5, (5.9 - m) * .48) * zb;
-      const tw = .82 + .18 * Math.sin(t * s.sp + s.tw);
+      const tw = .9 + .1 * Math.sin(t * s.sp * .7 + s.tw);
       ctx.globalAlpha = clamp(.22 + (5.9 - m) * .2, 0, 1) * tw * night;
       ctx.fillStyle = s.c; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, TAU); ctx.fill();
       if (m < 1.8) { const gr = r * 7; ctx.globalAlpha = .28 * tw * night; ctx.drawImage(GLOW, p[0] - gr, p[1] - gr, gr * 2, gr * 2); }
@@ -275,43 +275,30 @@ function drawMoon(b, p, vis) {
 
 function drawGround(day) {
   const col = day > .5 ? '#0d1410' : '#05070a';
-  // horizon is a circle under stereographic projection: fit it through 3 points
-  const p1 = proj(aaVec(S.view.az - 90, 0), -1), p2 = proj(aaVec(S.view.az, 0), -1), p3 = proj(aaVec(S.view.az + 90, 0), -1);
-  ctx.globalAlpha = 1;
-  // light-pollution glow just above the horizon
-  ctx.fillStyle = col;
-  ctx.beginPath();
-  if (Math.abs(S.view.alt) < .4) {
-    ctx.rect(0, p2[1], W, H);
-  } else {
-    const [ax, ay] = p1, [bx, by] = p2, [cx, cy] = p3;
-    const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
-    const ux = ((ax * ax + ay * ay) * (by - cy) + (bx * bx + by * by) * (cy - ay) + (cx * cx + cy * cy) * (ay - by)) / d;
-    const uy = ((ax * ax + ay * ay) * (cx - bx) + (bx * bx + by * by) * (ax - cx) + (cx * cx + cy * cy) * (bx - ax)) / d;
-    const R = Math.hypot(ax - ux, ay - uy);
-    // skyglow ring inside the horizon circle
-    if (S.view.alt > 0 && R < 1e6) {
-      const glow = ctx.createRadialGradient(ux, uy, Math.max(0, R - 90), ux, uy, R);
-      glow.addColorStop(0, 'rgba(120,95,80,0)'); glow.addColorStop(1, day > .5 ? 'rgba(220,235,245,.35)' : `rgba(120,95,80,${.28 + .25 * S.cloud})`);
-      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(ux, uy, R, 0, TAU); ctx.fill();
-      ctx.fillStyle = col; ctx.beginPath();
-    }
-    if (S.view.alt > 0) { ctx.rect(0, 0, W, H); ctx.arc(ux, uy, R, 0, TAU); }
-    else ctx.arc(ux, uy, R, 0, TAU);
+  // Sample the treeline at FIXED azimuths (a 0.5-degree grid locked to the ground, not to the
+  // camera) so the silhouette moves as one solid shape instead of re-sampling and jittering.
+  // Looking well above the horizon, the whole horizon fits on the projection as a closed loop:
+  // sky is inside it, ground is everything outside. Near or below the horizon, use a wide arc
+  // and close it far below the screen.
+  const loop = S.view.alt > 15, span = loop ? 180 : 150;
+  const start = Math.floor((S.view.az - span) * 2) / 2, end = S.view.az + span - (loop ? .5 : 0), top = [], hz = [];
+  for (let az = start; az <= end; az += .5) {
+    const a = proj(aaVec(az, treeAt(az)), -.985), h = proj(aaVec(az, 0), -.985);
+    if (a) top.push(a); if (h) hz.push(h);
   }
-  ctx.fill('evenodd');
-
-  // treeline silhouette
-  ctx.beginPath(); let started = false; const top = [], bot = [];
-  for (let da = -110; da <= 110; da += .5) {
-    const az = S.view.az + da, a = proj(aaVec(az, treeAt(az)), -.5), b = proj(aaVec(az, -.5), -.5);
-    if (a && b) { top.push(a); bot.push(b); }
-  }
-  if (top.length > 1) {
-    top.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
-    for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]);
-    ctx.closePath(); ctx.fill();
-  }
+  if (top.length < 2) { ctx.fillStyle = col; ctx.fillRect(0, 0, W, H); return; }
+  // light-pollution / daylight haze: many faint strokes of shrinking width = smooth glow
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.strokeStyle = day > .5 ? 'rgb(225,238,248)' : 'rgb(130,100,82)';
+  ctx.beginPath(); hz.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); if (loop) ctx.closePath();
+  const gain = day > .5 ? 1.4 : 1 + S.cloud;
+  for (let i = 0; i < 14; i++) { ctx.lineWidth = 260 * Math.pow(.8, i); ctx.globalAlpha = .022 * gain; ctx.stroke(); }
+  ctx.restore();
+  ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.beginPath();
+  top.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+  if (loop) { ctx.closePath(); ctx.rect(-10, -10, W + 20, H + 20); ctx.fill('evenodd'); return; }
+  const far = Math.max(H, ...top.map(p => p[1])) + H * 3;
+  ctx.lineTo(top[top.length - 1][0], far); ctx.lineTo(top[0][0], far); ctx.closePath(); ctx.fill();
 }
 
 function drawCardinals(day) {
@@ -342,11 +329,18 @@ function frame(ts) {
     const da = angDiff(S.view.az, S.slew.az), dh = S.slew.alt - S.view.alt, f = Math.min(1, dt * 3.5);
     S.view.az = wrap(S.view.az + da * f); S.view.alt += dh * f;
     if (Math.abs(da) < .05 && Math.abs(dh) < .05) S.slew = null;
-  } else if (!drag) {
-    S.view.az = wrap(S.view.az + S.vel.az * dt); S.view.alt += S.vel.alt * dt;
-    S.vel.az *= Math.pow(.04, dt); S.vel.alt *= Math.pow(.04, dt);
+  } else {
+    if (!drag) {                                   // glide after letting go
+      S.tv.az = wrap(S.tv.az + S.vel.az * dt); S.tv.alt += S.vel.alt * dt;
+      const decay = Math.pow(.03, dt); S.vel.az *= decay; S.vel.alt *= decay;
+    }
+    S.tv.alt = clamp(S.tv.alt, -15, 85);
+    const f = 1 - Math.exp(-dt * 16);              // ease the camera toward the target
+    S.view.az = wrap(S.view.az + angDiff(S.view.az, S.tv.az) * f); S.view.alt += (S.tv.alt - S.view.alt) * f;
   }
-  S.view.alt = clamp(S.view.alt, -15, 89);
+  if (S.gyro || S.slew) S.tv = { az: S.view.az, alt: S.view.alt };
+  S.view.fov += (S.fovT - S.view.fov) * (1 - Math.exp(-dt * 10));
+  S.view.alt = clamp(S.view.alt, -15, 85);
   setBasis(); draw(t);
 }
 requestAnimationFrame(frame);
@@ -355,9 +349,10 @@ requestAnimationFrame(frame);
 const ptrs = new Map(); let drag = null, pinch = null;
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  S.slew = null; S.vel = { az: 0, alt: 0 };
+  if (S.slew) { S.slew = null; S.tv = { az: S.view.az, alt: S.view.alt }; }
+  S.vel = { az: 0, alt: 0 };
   if (ptrs.size === 1) drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now(), lt: performance.now(), moved: 0 };
-  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), fov: S.view.fov }; drag = null; }
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), fov: S.fovT }; drag = null; }
   hideHint();
 });
 cv.addEventListener('pointermove', e => {
@@ -365,13 +360,13 @@ cv.addEventListener('pointermove', e => {
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch && ptrs.size === 2) {
     const [a, b] = [...ptrs.values()];
-    S.view.fov = clamp(pinch.fov * pinch.d / Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), 25, 120);
+    S.fovT = clamp(pinch.fov * pinch.d / Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), 25, 120);
   } else if (drag && !S.gyro) {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y, now = performance.now();
     const k = 1 / (SC * 2) * R2D * 1.05;
-    S.view.az = wrap(S.view.az - dx * k); S.view.alt += dy * k;
-    const dtm = Math.max(8, now - drag.lt) / 1000;
-    S.vel = { az: -dx * k / dtm * .6, alt: dy * k / dtm * .6 };
+    S.tv.az = wrap(S.tv.az - dx * k); S.tv.alt = clamp(S.tv.alt + dy * k, -15, 85);
+    const dtm = Math.max(8, now - drag.lt) / 1000, s = .35;   // smoothed release velocity
+    S.vel = { az: S.vel.az * (1 - s) + (-dx * k / dtm * .5) * s, alt: S.vel.alt * (1 - s) + (dy * k / dtm * .5) * s };
     drag.x = e.clientX; drag.y = e.clientY; drag.lt = now; drag.moved += Math.abs(dx) + Math.abs(dy);
   }
 });
@@ -386,7 +381,11 @@ function endPtr(e) {
   if (ptrs.size < 2) pinch = null;
 }
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
-cv.addEventListener('wheel', e => { e.preventDefault(); S.view.fov = clamp(S.view.fov * Math.exp(e.deltaY * .001), 25, 120); }, { passive: false });
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const d = clamp(e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY, -120, 120);   // tame big mouse-wheel notches
+  S.fovT = clamp(S.fovT * Math.exp(d * .0012), 25, 120);
+}, { passive: false });
 
 function segDist(x, y, a, b) {
   const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
@@ -537,7 +536,8 @@ function updateHudMeta() { $('#hudMeta').textContent = `${fmtDate(S.date)} · ${
 
 function openChapter(ch) {
   S.ch = ch; S.date = chapterDate(ch); buildSky(); buildItems();
-  S.view = { az: ch.look.az, alt: ch.look.alt, fov: 80 }; S.vel = { az: 0, alt: 0 }; S.slew = null; S.sel = null;
+  S.view = { az: ch.look.az, alt: ch.look.alt, fov: 80 }; S.tv = { az: ch.look.az, alt: ch.look.alt }; S.fovT = 80;
+  S.vel = { az: 0, alt: 0 }; S.slew = null; S.sel = null;
   S.dayT = S.day = ch.mode === 'day' ? 1 : 0;
   S.cloudT = S.cloud = ch.mode === 'clouds' ? 1 : 0;
   $('#opNum').textContent = ch.numeral; $('#opTitle').textContent = ch.title;

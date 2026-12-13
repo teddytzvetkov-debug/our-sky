@@ -7,7 +7,7 @@ window.CONTENT = {
   title: "Our Sky",
 
   // Opening screen line. Write it in your own words.
-  opening: "[Teddy: your opening line goes here]",
+  opening: "The stars illuminating the depths of our love.",
 
   // Which chapter's sky is drawn on the round poster on the opening screen.
   posterChapter: "kiss",
@@ -62,8 +62,8 @@ window.CONTENT = {
       lat: 34.000454006421045, lon: -84.58491767924639,
       mode: "clouds",           // starts behind clouds; she can part them
       look: { az: 200, alt: 40 },
-      line: "[Teddy: a line about tonight]",
-      note: "The clouds came anyway. This is what's above them right now.",
+      line: "Tonight's clouds cover the light that was meant to shine.",
+      note: "This is what's above the clouds right now.",
       notes: {
         Moon: "A crescent Moon over the southwest, behind the clouds.",
         Saturn: "Saturn is high in the south tonight, almost straight up."
