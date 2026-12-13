@@ -47,7 +47,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .hud-title{flex:1;text-align:center;display:flex;flex-direction:column;gap:3px}
 #hudTitle{font-family:var(--serif);font-size:19px}
 #hudMeta{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint)}
-.spacer{width:42px}
+.love-count{min-width:42px;padding:7px 11px;border-radius:999px;background:var(--glass);border:1px solid rgba(255,150,175,.35);color:#ffb3c4;font-size:12px;letter-spacing:.04em;pointer-events:none;transition:opacity .4s,transform .3s}
+.love-count.pop{transform:scale(1.25)}
 #hint{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 150px);text-align:center;font-size:12px;letter-spacing:.06em;color:var(--dim);transition:opacity 1s}
 .controls{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:0 14px;transition:opacity .4s}
 .pill{pointer-events:auto;padding:12px 18px;border-radius:999px;background:var(--glass);border:1px solid var(--line);
@@ -68,3 +69,21 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .sub:empty{display:none}
 .body{margin-top:12px;font-size:14.5px;line-height:1.55}
 .swipe{margin-top:14px;font-size:11px;letter-spacing:.08em;color:var(--faint);text-align:center}
+
+/* ---------- love stories ---------- */
+:root{--rose:#ff9fb4}
+.love-note{margin-top:18px;font-size:13px;letter-spacing:.04em;color:var(--rose)}
+.love-note:empty{display:none}
+.reward{margin-top:14px;padding:12px 14px;border-radius:14px;background:rgba(255,140,170,.08);border:1px solid rgba(255,150,175,.3)}
+.reward .lbl{display:block;margin-bottom:4px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--rose)}
+#cRewardText{font-family:var(--serif);font-style:italic;font-size:20px;line-height:1.3;color:#ffe1e8}
+#card.love{border-color:rgba(255,150,175,.35)}
+#card.love .kicker{color:var(--rose)}
+.heart{position:fixed;z-index:40;pointer-events:none;color:#ff8fab;line-height:1;text-shadow:0 0 12px rgba(255,120,160,.7);
+  animation:heartFloat 1.8s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes heartFloat{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}15%{opacity:1}
+  100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.15) rotate(var(--r))}}
+#finale{display:flex;align-items:center;justify-content:center;background:rgba(5,7,13,.9);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:30}
+.big-heart{font-size:54px;color:#ff8fab;text-shadow:0 0 30px rgba(255,120,160,.6);animation:beat 1.4s ease-in-out infinite}
+#finTitle{margin-top:12px;font-family:var(--serif);font-weight:400;font-size:32px;line-height:1.12}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.15)}30%{transform:scale(1)}45%{transform:scale(1.1)}}

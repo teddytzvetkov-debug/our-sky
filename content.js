@@ -141,5 +141,44 @@ window.CONTENT = {
     Sgr: { m: "The archer", f: "Its bow points toward the center of our galaxy." },
     Col: { m: "The dove", f: "Named for the dove that came back to Noah's ark." },
     Cen: { m: "The centaur", f: "It holds Alpha Centauri, the nearest star system to us." }
-  }
+  },
+
+  // ===================================================================
+  //  HIDDEN LOVE STORIES: one set per chapter. When she taps one, hearts
+  //  burst and she gets the reward.
+  //  reward: "kiss" = she's owed a kiss. Any other text = a question for her.
+  //  Edit the questions freely. Every constellation here is really up in that chapter's sky.
+  // ===================================================================
+  love: {
+    met: {
+      Lyr: { story: "The lyre of Orpheus. When his wife Eurydice died, he played it so beautifully that the gods of the underworld let him walk in to bring her back. Its star Vega is also the weaver girl from a Chinese love story. Her love is somewhere across the Milky Way.",
+             reward: "What did you think of me the first time we met?" },
+      Aql: { story: "Its star Altair is the cowherd from a Chinese legend. He fell in love with Vega, the weaver girl, but the Milky Way kept them apart. Once a year, on the seventh night of the seventh month, they get to meet.",
+             reward: "kiss" },
+      CrB: { story: "The crown Dionysus gave Ariadne on their wedding day. He threw it into the sky so their love would be remembered forever.",
+             reward: "What's your favorite memory of us so far?" },
+      Del: { story: "Poseidon fell in love with Amphitrite, but she hid from him. A dolphin found her and talked her into marrying him, so Poseidon put the dolphin in the stars as a thank-you.",
+             reward: "kiss" }
+    },
+    kiss: {
+      Psc: { story: "To escape a monster, Aphrodite and Eros became two fish and tied themselves together with a cord so they'd never lose each other.",
+             reward: "kiss" },
+      Per: { story: "Perseus found Andromeda chained to a rock by the sea. He fought a sea monster to save her, then married her. Look right next to him: she's still there.",
+             reward: "What's a little thing I do that makes you feel loved?" },
+      And: { story: "The princess Perseus fought a sea monster for. The gods put the two of them in the sky side by side, together forever.",
+             reward: "kiss" }
+    },
+    tonight: {
+      Cyg: { story: "In the Chinese legend of the weaver girl and the cowherd, magpies form a bridge across the Milky Way once a year so the two lovers can finally meet. That bridge runs right through the Swan.",
+             reward: "What's one thing I need to know about you before we move in?" },
+      Cas: { story: "Queen Cassiopeia sits beside her husband, King Cepheus. From here they circle the North Star together all night, every night, and almost never set.",
+             reward: "What's one thing I can do for you so our home always feels good to live in?" },
+      Cep: { story: "King Cepheus, next to his queen. Thousands of years later, they're still side by side.",
+             reward: "Where do you see us a year from tonight?" }
+    }
+  },
+
+  // Shown when she has found every love story in all three chapters.
+  finaleTitle: "You found every love story in our sky.",
+  finale: "[Teddy: your last line, the one she reads after finding them all]"
 };

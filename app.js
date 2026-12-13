@@ -180,11 +180,11 @@ function draw(t) {
     for (const c of Object.values(S.cons)) {
       if (c.alt < 4) continue;
       const p = proj(c.v); if (!onScreen(p, 0)) continue;
-      const isSel = c.id === selId;
-      ctx.globalAlpha = night * (isSel ? 1 : .5);
-      ctx.fillStyle = isSel ? '#ffdcaa' : '#a9b8dc';
+      const isSel = c.id === selId, loved = loveSet(S.ch)[c.id] && found.has(S.ch.id + ':' + c.id);
+      ctx.globalAlpha = night * (isSel || loved ? 1 : .5);
+      ctx.fillStyle = loved ? '#ffa3b8' : isSel ? '#ffdcaa' : '#a9b8dc';
       ctx.font = isSel ? '500 13px Inter, sans-serif' : '400 10px Inter, sans-serif';
-      ctx.fillText(c.name.toUpperCase(), p[0], p[1]);
+      ctx.fillText((loved ? '\u2665 ' : '') + c.name.toUpperCase(), p[0], p[1]);
     }
   }
 
@@ -344,6 +344,7 @@ function frame(ts) {
   setBasis(); draw(t);
 }
 requestAnimationFrame(frame);
+window.__ourSky = { S, proj, setBasis };   // test hook
 
 // ---------------------------------------------------------------- input
 const ptrs = new Map(); let drag = null, pinch = null;
@@ -425,7 +426,7 @@ function onTap(x, y) {
   }
   let i = S.items.findIndex(o => o.type === it.type && o.id === it.id);
   if (i < 0) { S.items.push(it); sortItems(); i = S.items.findIndex(o => o.type === it.type && o.id === it.id); }
-  showItem(i, 0, false);
+  showItem(i, 0, false, [x, y]);
 }
 
 // ---------------------------------------------------------------- items & card
@@ -444,27 +445,72 @@ function buildItems() {
 const DIRS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
 function dirText(az, alt) {
   if (alt > 78) return 'straight overhead';
-  return `look ${DIRS[Math.round(az / 45) % 8]}, ${Math.max(5, Math.round(alt / 5) * 5)}° up`;
+  return `look ${DIRS[Math.round(az / 45) % 8]}, ${Math.max(5, Math.round(alt / 5) * 5)}\u00b0 up`;
 }
 function cardData(it) {
   if (it.type === 'con') {
     const c = S.cons[it.id], f = C.facts[it.id] || {};
-    return { k: 'Constellation · ' + dirText(c.az, c.alt), t: c.name, s: f.m || '', b: f.f || 'One of the 88 constellations astronomers use to map the sky.' };
+    return { k: 'Constellation \u00b7 ' + dirText(c.az, c.alt), t: c.name, s: f.m || '', b: f.f || 'One of the 88 constellations astronomers use to map the sky.' };
   }
   const b = S.bodies[it.id], base = C.bodies[it.id] || {}, note = (S.ch.notes || {})[it.id];
   const kind = it.id === 'Sun' ? 'Our star' : it.id === 'Moon' ? 'The Moon' : 'Planet';
   const sub = it.id === 'Moon' ? `${Math.round(b.frac * 100)}% lit` : base.m || '';
-  return { k: kind + ' · ' + dirText(b.az, b.alt), t: it.id, s: sub, b: note || base.f || '' };
+  return { k: kind + ' \u00b7 ' + dirText(b.az, b.alt), t: it.id, s: sub, b: note || base.f || '' };
 }
 const card = $('#card'), cardBody = $('#cardBody');
-function showItem(i, dir, animate = true) {
+// ---------------------------------------------------------------- hidden love stories
+const LOVE_KEY = 'oursky-found-v1';
+if (/[?&]reset\b/.test(location.search)) localStorage.removeItem(LOVE_KEY);   // open with ?reset to start over
+const found = new Set(JSON.parse(localStorage.getItem(LOVE_KEY) || '[]'));
+const loveSet = ch => (C.love || {})[ch.id] || {};
+const loveOf = it => it && it.type === 'con' && S.ch ? loveSet(S.ch)[it.id] : null;
+const loveTotal = () => C.chapters.reduce((n, ch) => n + Object.keys(loveSet(ch)).length, 0);
+function updateLoveCount(pop) {
+  const el = $('#loveCount'), ids = Object.keys(loveSet(S.ch));
+  el.classList.toggle('hidden', !ids.length);
+  el.textContent = `\u2665 ${ids.filter(id => found.has(S.ch.id + ':' + id)).length} / ${ids.length}`;
+  if (pop) { el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 300); }
+}
+function heartBurst(x, y) {
+  for (let i = 0; i < 16; i++) {
+    const h = document.createElement('span'); h.className = 'heart'; h.textContent = '\u2665';
+    const a = Math.random() * TAU, d = 60 + Math.random() * 110;
+    h.style.left = x + 'px'; h.style.top = y + 'px'; h.style.fontSize = (12 + Math.random() * 20) + 'px';
+    h.style.setProperty('--dx', Math.cos(a) * d + 'px'); h.style.setProperty('--dy', Math.sin(a) * d - 60 + 'px');
+    h.style.setProperty('--r', (Math.random() * 60 - 30) + 'deg'); h.style.animationDelay = Math.random() * .15 + 's';
+    document.body.appendChild(h); setTimeout(() => h.remove(), 2200);
+  }
+}
+function markFound(it, x, y) {
+  const key = S.ch.id + ':' + it.id;
+  if (!loveOf(it) || found.has(key)) return;
+  found.add(key); localStorage.setItem(LOVE_KEY, JSON.stringify([...found]));
+  heartBurst(x, y); updateLoveCount(true);
+  if (navigator.vibrate) navigator.vibrate(30);
+  if (found.size >= loveTotal()) setTimeout(() => {
+    $('#finTitle').textContent = C.finaleTitle || ''; $('#finText').textContent = (C.finale || '').trim().startsWith('[') ? '' : (C.finale || '');
+    $('#finale').classList.remove('hidden');
+  }, 2600);
+}
+$('#finClose').addEventListener('click', () => $('#finale').classList.add('hidden'));
+
+function showItem(i, dir, animate = true, tap = null) {
   S.idx = (i + S.items.length) % S.items.length;
   const it = S.items[S.idx]; S.sel = it;
   const fill = () => {
-    const d = cardData(it);
-    $('#cKicker').textContent = d.k; $('#cTitle').textContent = d.t; $('#cSub').textContent = d.s; $('#cText').textContent = d.b;
+    const d = cardData(it), love = loveOf(it);
+    $('#cKicker').textContent = love ? '\u2665 Love story \u00b7 ' + d.k.replace(/^Constellation \u00b7 /, '') : d.k;
+    $('#cTitle').textContent = d.t; $('#cSub').textContent = d.s;
+    $('#cText').textContent = love ? love.story : d.b;
+    const rw = $('#cReward'); rw.hidden = !love; card.classList.toggle('love', !!love);
+    if (love) {
+      const kiss = love.reward === 'kiss';
+      $('#cRewardLbl').textContent = kiss ? 'You found one. Your reward' : 'You found one. Answer this';
+      $('#cRewardText').textContent = kiss ? 'One kiss, collect it now.' : love.reward;
+    }
     $('#cCount').textContent = `${S.idx + 1} of ${S.items.length}`;
   };
+  if (loveOf(it)) { const r = card.getBoundingClientRect(); markFound(it, tap ? tap[0] : W / 2, tap ? tap[1] : (r.top > 0 && r.top < H ? r.top : H * .6)); }
   if (animate && dir) {
     cardBody.className = dir > 0 ? 'out-l' : 'out-r';
     setTimeout(() => { fill(); cardBody.className = dir > 0 ? 'out-r' : 'out-l'; requestAnimationFrame(() => requestAnimationFrame(() => cardBody.className = '')); }, 200);
@@ -532,7 +578,7 @@ if (typeof DeviceOrientationEvent !== 'undefined' && ('ontouchstart' in window))
 // ---------------------------------------------------------------- chapters & screens
 const fmtDate = d => d.toLocaleDateString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric', year: 'numeric' });
 const fmtTime = d => d.toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
-function updateHudMeta() { $('#hudMeta').textContent = `${fmtDate(S.date)} · ${S.live ? 'right now' : fmtTime(S.date)}`; }
+function updateHudMeta() { $('#hudMeta').textContent = `${fmtDate(S.date)} \u00b7 ${S.live ? 'right now' : fmtTime(S.date)}`; }
 
 function openChapter(ch) {
   S.ch = ch; S.date = chapterDate(ch); buildSky(); buildItems();
@@ -543,6 +589,9 @@ function openChapter(ch) {
   $('#opNum').textContent = ch.numeral; $('#opTitle').textContent = ch.title;
   $('#opMeta').innerHTML = `${fmtDate(S.date)}<br>${ch.place}`;
   $('#opLine').textContent = ch.line; $('#opNote').textContent = ch.note;
+  const nLove = Object.keys(loveSet(ch)).length;
+  $('#opLove').textContent = nLove ? `\u2665 ${nLove} love stories are hidden in this sky. Find them all.` : '';
+  updateLoveCount(false);
   $('#hudTitle').textContent = ch.title; updateHudMeta();
   const td = $('#toggleDay'), tc = $('#toggleCloud');
   td.classList.toggle('hidden', ch.mode !== 'day'); tc.classList.toggle('hidden', ch.mode !== 'clouds');
@@ -550,7 +599,7 @@ function openChapter(ch) {
   tc.textContent = 'Part the clouds'; tc.classList.remove('on');
   closeCard();
   $('#intro').classList.add('hidden'); $('#opener').classList.remove('hidden'); $('#hud').classList.add('hidden');
-  $('#hint').textContent = 'Drag to look around · tap a constellation';
+  $('#hint').textContent = 'Drag to look around \u00b7 tap a constellation';
 }
 $('#lookUp').addEventListener('click', () => {
   $('#opener').classList.add('hidden'); $('#hud').classList.remove('hidden');
@@ -578,7 +627,7 @@ C.chapters.forEach(ch => {
   const d = easternDate(ch.date, ch.time);
   b.innerHTML = `<span class="n">${ch.numeral}</span><span><span class="t"></span><span class="d"></span></span><span class="arrow">&rsaquo;</span>`;
   b.querySelector('.t').textContent = ch.title;
-  b.querySelector('.d').textContent = `${fmtDate(d)} · ${ch.place}`;
+  b.querySelector('.d').textContent = `${fmtDate(d)} \u00b7 ${ch.place}`;
   b.addEventListener('click', () => openChapter(ch));
   nav.appendChild(b);
 });
@@ -588,7 +637,7 @@ C.chapters.forEach(ch => {
   const pc = $('#poster'), g = pc.getContext('2d'), N = 600, cx = N / 2, R = N / 2 - 14;
   const ch = C.chapters.find(c => c.id === C.posterChapter) || C.chapters[0];
   const date = easternDate(ch.date, ch.time), L = lst(date, ch.lon);
-  $('#posterCap').textContent = `${fmtDate(date)} · ${ch.lat.toFixed(4)}° N ${Math.abs(ch.lon).toFixed(4)}° W`;
+  $('#posterCap').textContent = `${fmtDate(date)} \u00b7 ${ch.lat.toFixed(4)}\u00b0 N ${Math.abs(ch.lon).toFixed(4)}\u00b0 W`;
   const stars = SKY.stars.map(([ra, dec, mag, bv]) => ({ v: eqVec(ra, dec, L, ch.lat), mag, c: bvColor(bv) }));
   const figs = Object.values(SKY.lines).map(ls => ls.map(l => l.map(([ra, dec]) => eqVec(ra, dec, L, ch.lat))));
   const pp = (v, rot) => { if (v[2] < 0) return null; const { az, alt } = vecAA(v); const r = R * Math.tan((90 - alt) * D2R / 2); const a = (az + rot) * D2R; return [cx - r * Math.sin(a), cx - r * Math.cos(a)]; };

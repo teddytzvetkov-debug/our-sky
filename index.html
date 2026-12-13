@@ -33,7 +33,17 @@
     <p class="meta" id="opMeta"></p>
     <p class="line" id="opLine"></p>
     <p class="note" id="opNote"></p>
+    <p class="love-note" id="opLove"></p>
     <button id="lookUp" class="cta">Look up</button>
+  </div>
+</section>
+
+<section id="finale" class="screen hidden">
+  <div class="op-inner">
+    <p class="big-heart">&hearts;</p>
+    <h2 id="finTitle"></h2>
+    <p class="line" id="finText"></p>
+    <button id="finClose" class="cta">Keep looking up</button>
   </div>
 </section>
 
@@ -41,7 +51,7 @@
   <header>
     <button id="back" aria-label="Back to chapters">&#8249;</button>
     <div class="hud-title"><span id="hudTitle"></span><span id="hudMeta"></span></div>
-    <span class="spacer"></span>
+    <span class="love-count hidden" id="loveCount"></span>
   </header>
   <div id="hint">Drag to look around &middot; tap a constellation</div>
   <div class="controls">
@@ -58,6 +68,7 @@
     <h3 id="cTitle"></h3>
     <p class="sub" id="cSub"></p>
     <p class="body" id="cText"></p>
+    <div class="reward" id="cReward" hidden><span class="lbl" id="cRewardLbl"></span><span id="cRewardText"></span></div>
   </div>
   <p class="swipe"><span id="cCount"></span> &middot; swipe for more</p>
 </div>
