@@ -493,6 +493,12 @@ function markFound(it, x, y) {
   }, 2600);
 }
 $('#finClose').addEventListener('click', () => $('#finale').classList.add('hidden'));
+$('#resetBtn').addEventListener('click', () => {
+  if (!confirm('Start over? Every love story found so far will be hidden again.')) return;
+  found.clear(); localStorage.removeItem(LOVE_KEY);
+  const b = $('#resetBtn'); b.textContent = 'Done. Every love story is hidden again.';
+  setTimeout(() => { b.textContent = 'Start the love-story hunt over'; }, 2500);
+});
 
 function showItem(i, dir, animate = true, tap = null) {
   S.idx = (i + S.items.length) % S.items.length;
@@ -637,7 +643,6 @@ C.chapters.forEach(ch => {
   const pc = $('#poster'), g = pc.getContext('2d'), N = 600, cx = N / 2, R = N / 2 - 14;
   const ch = C.chapters.find(c => c.id === C.posterChapter) || C.chapters[0];
   const date = easternDate(ch.date, ch.time), L = lst(date, ch.lon);
-  $('#posterCap').textContent = `${fmtDate(date)} \u00b7 ${ch.lat.toFixed(4)}\u00b0 N ${Math.abs(ch.lon).toFixed(4)}\u00b0 W`;
   const stars = SKY.stars.map(([ra, dec, mag, bv]) => ({ v: eqVec(ra, dec, L, ch.lat), mag, c: bvColor(bv) }));
   const figs = Object.values(SKY.lines).map(ls => ls.map(l => l.map(([ra, dec]) => eqVec(ra, dec, L, ch.lat))));
   const pp = (v, rot) => { if (v[2] < 0) return null; const { az, alt } = vecAA(v); const r = R * Math.tan((90 - alt) * D2R / 2); const a = (az + rot) * D2R; return [cx - r * Math.sin(a), cx - r * Math.cos(a)]; };

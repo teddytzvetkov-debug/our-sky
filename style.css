@@ -16,7 +16,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   padding:calc(env(safe-area-inset-top) + 36px) 26px calc(env(safe-area-inset-bottom) + 40px);text-align:center}
 #poster{width:min(78vw,340px);height:auto;aspect-ratio:1;display:block;animation:rise 1.6s ease both}
 .poster-cap{margin-top:14px;font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--faint)}
-#title{margin-top:30px;font-family:var(--serif);font-weight:400;font-style:italic;font-size:46px;line-height:1;letter-spacing:.01em;animation:rise 1.6s .2s ease both}
+#title{margin-top:26px;font-family:var(--serif);font-weight:400;font-style:italic;font-size:46px;line-height:1;letter-spacing:.01em;animation:rise 1.6s .2s ease both}
 .opening{margin-top:16px;max-width:30ch;font-family:var(--serif);font-size:21px;line-height:1.35;color:var(--dim);animation:rise 1.6s .35s ease both}
 #chapters{margin-top:34px;width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px;animation:rise 1.6s .5s ease both}
 .chap{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:6px;text-align:left;
@@ -87,3 +87,4 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .big-heart{font-size:54px;color:#ff8fab;text-shadow:0 0 30px rgba(255,120,160,.6);animation:beat 1.4s ease-in-out infinite}
 #finTitle{margin-top:12px;font-family:var(--serif);font-weight:400;font-size:32px;line-height:1.12}
 @keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.15)}30%{transform:scale(1)}45%{transform:scale(1.1)}}
+.reset-btn{margin-top:30px;padding:8px 14px;font-size:11px;letter-spacing:.06em;color:var(--faint);text-decoration:underline;text-underline-offset:3px;opacity:.7}
