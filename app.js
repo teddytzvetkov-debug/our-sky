@@ -335,7 +335,7 @@ function frame(ts) {
       const decay = Math.pow(.03, dt); S.vel.az *= decay; S.vel.alt *= decay;
     }
     S.tv.alt = clamp(S.tv.alt, -15, 85);
-    const f = 1 - Math.exp(-dt * 16);              // ease the camera toward the target
+    const f = 1 - Math.exp(-dt * 24);              // ease the camera toward the target
     S.view.az = wrap(S.view.az + angDiff(S.view.az, S.tv.az) * f); S.view.alt += (S.tv.alt - S.view.alt) * f;
   }
   if (S.gyro || S.slew) S.tv = { az: S.view.az, alt: S.view.alt };
@@ -347,6 +347,7 @@ requestAnimationFrame(frame);
 window.__ourSky = { S, proj, setBasis };   // test hook
 
 // ---------------------------------------------------------------- input
+const DRAG_SENSITIVITY = 1.45;   // how far the sky moves per finger movement (was 1.05)
 const ptrs = new Map(); let drag = null, pinch = null;
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -364,10 +365,10 @@ cv.addEventListener('pointermove', e => {
     S.fovT = clamp(pinch.fov * pinch.d / Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), 25, 120);
   } else if (drag && !S.gyro) {
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y, now = performance.now();
-    const k = 1 / (SC * 2) * R2D * 1.05;
+    const k = 1 / (SC * 2) * R2D * DRAG_SENSITIVITY;
     S.tv.az = wrap(S.tv.az - dx * k); S.tv.alt = clamp(S.tv.alt + dy * k, -15, 85);
     const dtm = Math.max(8, now - drag.lt) / 1000, s = .35;   // smoothed release velocity
-    S.vel = { az: S.vel.az * (1 - s) + (-dx * k / dtm * .5) * s, alt: S.vel.alt * (1 - s) + (dy * k / dtm * .5) * s };
+    S.vel = { az: S.vel.az * (1 - s) + (-dx * k / dtm * .6) * s, alt: S.vel.alt * (1 - s) + (dy * k / dtm * .6) * s };
     drag.x = e.clientX; drag.y = e.clientY; drag.lt = now; drag.moved += Math.abs(dx) + Math.abs(dy);
   }
 });
