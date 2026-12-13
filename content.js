@@ -180,5 +180,5 @@ window.CONTENT = {
 
   // Shown when she has found every love story in all three chapters.
   finaleTitle: "You found every love story in our sky.",
-  finale: "[Teddy: your last line, the one she reads after finding them all]"
+  finale: "Check the glove box for a special surprise."
 };
