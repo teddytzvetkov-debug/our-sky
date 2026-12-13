@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#05070d">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex">
+<title>Our Sky</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sky"></canvas>
+
+<section id="intro" class="screen">
+  <div class="intro-inner">
+    <canvas id="poster" width="600" height="600" aria-hidden="true"></canvas>
+    <p class="poster-cap" id="posterCap"></p>
+    <h1 id="title"></h1>
+    <p class="opening" id="opening"></p>
+    <nav id="chapters"></nav>
+  </div>
+</section>
+
+<section id="opener" class="screen hidden">
+  <div class="op-inner">
+    <p class="numeral" id="opNum"></p>
+    <h2 id="opTitle"></h2>
+    <p class="meta" id="opMeta"></p>
+    <p class="line" id="opLine"></p>
+    <p class="note" id="opNote"></p>
+    <button id="lookUp" class="cta">Look up</button>
+  </div>
+</section>
+
+<div id="hud" class="hidden">
+  <header>
+    <button id="back" aria-label="Back to chapters">&#8249;</button>
+    <div class="hud-title"><span id="hudTitle"></span><span id="hudMeta"></span></div>
+    <span class="spacer"></span>
+  </header>
+  <div id="hint">Drag to look around &middot; tap a constellation</div>
+  <div class="controls">
+    <button id="toggleDay" class="pill hidden"></button>
+    <button id="toggleCloud" class="pill hidden"></button>
+    <button id="gyroBtn" class="pill hidden">Hold your phone up to the sky</button>
+  </div>
+</div>
+
+<div id="card" class="hidden" role="dialog">
+  <button class="close" id="cardClose" aria-label="Close">&times;</button>
+  <div id="cardBody">
+    <p class="kicker" id="cKicker"></p>
+    <h3 id="cTitle"></h3>
+    <p class="sub" id="cSub"></p>
+    <p class="body" id="cText"></p>
+  </div>
+  <p class="swipe"><span id="cCount"></span> &middot; swipe for more</p>
+</div>
+
+<script charset="utf-8" src="astronomy.min.js"></script>
+<script charset="utf-8" src="sky-data.js"></script>
+<script charset="utf-8" src="content.js"></script>
+<script charset="utf-8" src="app.js"></script>
+</body>
+</html>
