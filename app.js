@@ -151,10 +151,10 @@ function draw(t) {
     const selId = S.sel && S.sel.type === 'con' ? S.sel.id : null;
     ctx.lineCap = 'round';
     for (const f of S.figs) {
-      const isSel = f.id === selId;
-      ctx.strokeStyle = isSel ? 'rgba(255,214,160,.95)' : 'rgba(150,175,235,.30)';
-      ctx.lineWidth = isSel ? 1.8 : 1;
-      ctx.globalAlpha = night * (selId && !isSel ? .55 : 1);
+      const isSel = f.id === selId, isHint = f.id === S.hintId && performance.now() < S.hintUntil;
+      ctx.strokeStyle = isSel ? 'rgba(255,214,160,.95)' : isHint ? `rgba(255,150,180,${.55 + .4 * Math.sin(t * 5)})` : 'rgba(150,175,235,.30)';
+      ctx.lineWidth = isSel || isHint ? 2 : 1;
+      ctx.globalAlpha = isHint ? 1 : night * (selId && !isSel ? .55 : 1);
       ctx.beginPath();
       for (const l of f.ls) for (let i = 0; i < l.length - 1; i++) {
         const a = proj(l[i]), b = proj(l[i + 1]); if (!a || !b) continue;
@@ -178,7 +178,7 @@ function draw(t) {
     // constellation names
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const c of Object.values(S.cons)) {
-      if (c.alt < 4) continue;
+      if (c.alt < (loveSet(S.ch)[c.id] ? 1 : 4)) continue;
       const p = proj(c.v); if (!onScreen(p, 0)) continue;
       const isSel = c.id === selId, loved = loveSet(S.ch)[c.id] && found.has(S.ch.id + ':' + c.id);
       ctx.globalAlpha = night * (isSel || loved ? 1 : .5);
@@ -440,7 +440,7 @@ function buildItems() {
     if (b.id === 'Sun' && S.ch.mode !== 'day') continue;
     S.items.push({ type: 'body', id: b.id });
   }
-  for (const c of Object.values(S.cons)) if (c.alt > 10 && C.facts[c.id]) S.items.push({ type: 'con', id: c.id });
+  for (const c of Object.values(S.cons)) if ((c.alt > 10 && C.facts[c.id]) || (c.alt > 0 && loveSet(S.ch)[c.id])) S.items.push({ type: 'con', id: c.id });
   sortItems();
 }
 const DIRS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
@@ -488,12 +488,34 @@ function markFound(it, x, y) {
   found.add(key); localStorage.setItem(LOVE_KEY, JSON.stringify([...found]));
   heartBurst(x, y); updateLoveCount(true);
   if (navigator.vibrate) navigator.vibrate(30);
-  if (found.size >= loveTotal()) setTimeout(() => {
+  const left = loveTotal() - found.size, hereLeft = Object.keys(loveSet(S.ch)).filter(id => !found.has(S.ch.id + ':' + id)).length;
+  if (left > 0 && hereLeft === 0) setTimeout(() => toast('All found here! ' + left + ' more ' + (left === 1 ? 'is' : 'are') + ' hiding in ' + missingChapters() + '.', 6000), 2400);
+  if (left <= 0) setTimeout(() => {
     $('#finTitle').textContent = C.finaleTitle || ''; $('#finText').textContent = (C.finale || '').trim().startsWith('[') ? '' : (C.finale || '');
     $('#finale').classList.remove('hidden');
   }, 2600);
 }
 $('#finClose').addEventListener('click', () => $('#finale').classList.add('hidden'));
+const HEART = String.fromCharCode(9829);
+let toastTimer;
+function toast(msg, ms = 4000) { const el = $('#toast'); el.textContent = msg; el.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), ms); }
+function missingChapters() {
+  const chs = C.chapters.filter(ch => Object.keys(loveSet(ch)).some(id => !found.has(ch.id + ':' + id)));
+  return chs.map(ch => 'Chapter ' + ch.numeral).join(' and ');
+}
+$('#loveCount').addEventListener('click', () => {
+  if (!S.ch) return;
+  const left = Object.keys(loveSet(S.ch)).filter(id => !found.has(S.ch.id + ':' + id)).map(id => S.cons[id]).filter(c => c && c.alt > -2).sort((a, b) => b.alt - a.alt);
+  if (!left.length) { const n = loveTotal() - found.size; toast(n > 0 ? 'All found here! ' + n + ' more in ' + missingChapters() + '.' : HEART + ' You found every one.'); return; }
+  const c = left[0];
+  if (S.cloudT > .5) $('#toggleCloud').click();
+  if (S.dayT > .5) $('#toggleDay').click();
+  closeCard();
+  if (!S.gyro) S.slew = { az: c.az, alt: clamp(c.alt - (H > W ? 8 : 4), -5, 75) };
+  S.hintId = c.id; S.hintUntil = performance.now() + 6000;
+  const d = dirText(c.az, c.alt);
+  toast(d.charAt(0).toUpperCase() + d.slice(1) + '. Tap the glowing pink lines.', 6000);
+});
 $('#resetBtn').addEventListener('click', () => {
   if (!confirm('Start over? Every love story found so far will be hidden again.')) return;
   found.clear(); localStorage.removeItem(LOVE_KEY);
@@ -597,7 +619,7 @@ function openChapter(ch) {
   $('#opMeta').innerHTML = `${fmtDate(S.date)}<br>${ch.place}`;
   $('#opLine').textContent = ch.line; $('#opNote').textContent = ch.note;
   const nLove = Object.keys(loveSet(ch)).length;
-  $('#opLove').textContent = nLove ? `\u2665 ${nLove} love stories are hidden in this sky. Find them all.` : '';
+  $('#opLove').textContent = nLove ? `\u2665 ${nLove} love stories are hidden in this sky. Find them all. Stuck? Tap the heart counter at the top for a hint.` : '';
   updateLoveCount(false);
   $('#hudTitle').textContent = ch.title; updateHudMeta();
   const td = $('#toggleDay'), tc = $('#toggleCloud');
